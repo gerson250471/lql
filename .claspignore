@@ -1,13 +1,15 @@
+# Ignorar a Bateria de Testes (CRÍTICO)
+
+**/tests/**
+tests/\*\*
+
 # Ignorar dependências do Node e ficheiros de configuração
 
-node_modules/
+node_modules/\*\*
+**/node_modules/**
 package.json
 yarn.lock
 jest.config.js
-
-# Ignorar a Bateria de Testes (CRÍTICO)
-
-tests/
 
 # Ignorar os nossos scripts de automação e configuração local
 
@@ -17,12 +19,12 @@ atualizar-versao.js
 
 # Ignorar ficheiros do Git e do VS Code
 
-.git/
-.vscode/
+**/.git/**
+**/.vscode/**
 
 # Ignorar Pastas Locais e Ficheiros Office
 
-Divulgacoes/
+**/Divulgacoes/**
 _.xlsm
 _.docx
 _.vba

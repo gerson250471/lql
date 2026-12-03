@@ -18,6 +18,7 @@ __pycache__/
 # Planilha Excel, Documentos word e temporários
 *.xlsm
 *.docx
+*.xlsx
 ~$*
 
 # PASTAS LANDING PAGES

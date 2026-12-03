@@ -29,3 +29,25 @@ function criarGatilhosDoSistema() {
 
   Logger.log("✅ Gatilhos configurados com sucesso: Produção (18h) e Financeiro (00h)!");
 }
+
+/**
+ * Instala o gatilho diário no final do dia (entre 22h e 23h).
+ * Remove gatilhos antigos da mesma função antes de criar o novo.
+ */
+function instalarGatilhoChaveJ() {
+  const nomeFuncao = 'processarGatilhoChaveJEmprestada';
+
+  // Remove qualquer gatilho anterior dessa função (evita duplicidade se já rodou antes)
+  ScriptApp.getProjectTriggers().forEach(trigger => {
+    if (trigger.getHandlerFunction() === nomeFuncao) {
+      ScriptApp.deleteTrigger(trigger);
+    }
+  });
+
+  // Cria o gatilho diário no final do dia (22 = entre 22h e 23h)
+  ScriptApp.newTrigger(nomeFuncao)
+    .timeBased()
+    .everyDays(1)
+    .atHour(22)
+    .create();
+}
