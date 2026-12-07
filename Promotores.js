@@ -177,4 +177,4 @@ function getTodosPromotores() {
     return { sucesso: false, erro: e.message };
   }
 }
-// 261207 1520 Dados Bancários dos Promotores
+// 261207 1650 Dados Bancários dos Promotores
