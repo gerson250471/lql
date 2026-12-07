@@ -15,14 +15,17 @@ __pycache__/
 .vscode/
 .idea/
 
-# Planilha Excel, Documentos word e temporários
-*.xlsm
-*.docx
-*.xlsx
-~$*
+# Pasta src
+src/
 
 # PASTAS LANDING PAGES
 LP/
 
 # Pasta Divulgações
 Divulgacoes/
+
+# Planilha Excel, Documentos word e temporários
+*.xlsm
+*.docx
+*.xlsx
+~$*

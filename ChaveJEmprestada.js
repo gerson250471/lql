@@ -12,7 +12,7 @@ const CONFIG_PRODUCAO = {
 };
 
 function getAbaChaveJ_() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = getDatabaseConnection();
   let sheet = ss.getSheetByName(ABA_CHAVE_J);
   if (!sheet) {
     sheet = ss.insertSheet(ABA_CHAVE_J);
@@ -123,7 +123,7 @@ function carregarMapaChaveJEmprestada_() {
  * Procura vínculos PENDENTES e atualiza os contratos correspondentes na aba bd_Producao.
  */
 function processarGatilhoChaveJEmprestada() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = getDatabaseConnection();
   const sheetChaveJ = getAbaChaveJ_();
   const dadosChaveJ = sheetChaveJ.getDataRange().getValues();
 
@@ -210,3 +210,4 @@ function processarGatilhoChaveJEmprestada() {
     pendentes: totalPendentes - atualizados
   };
 }
+// 261207 1113 Correção acesso ao Banco de Dados
