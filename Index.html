@@ -2065,6 +2065,41 @@
                 class="w-full p-3 rounded-xl border font-bold"
               />
             </div>
+            <div class="border-t border-slate-200 pt-3 mt-2">
+              <p
+                class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2"
+              >
+                Dados Bancários (FOPAG)
+              </p>
+              <div class="space-y-3">
+                <input
+                  type="text"
+                  id="cadPromotorPix"
+                  placeholder="Chave PIX (CPF, E-mail, Celular ou Aleatória)"
+                  class="w-full p-3 rounded-xl border font-bold text-sm"
+                />
+                <div class="grid grid-cols-3 gap-3">
+                  <input
+                    type="text"
+                    id="cadPromotorBanco"
+                    placeholder="Banco"
+                    class="w-full p-3 rounded-xl border font-bold text-sm uppercase"
+                  />
+                  <input
+                    type="text"
+                    id="cadPromotorAgencia"
+                    placeholder="Agência"
+                    class="w-full p-3 rounded-xl border font-bold text-sm"
+                  />
+                  <input
+                    type="text"
+                    id="cadPromotorConta"
+                    placeholder="Conta"
+                    class="w-full p-3 rounded-xl border font-bold text-sm"
+                  />
+                </div>
+              </div>
+            </div>
           </div>
           <div class="p-6 bg-slate-50 flex gap-3">
             <button
@@ -2328,9 +2363,17 @@
           .getTodosPromotores();
       }
 
+      // PARTE DOS PROMOTORES
       function abrirModalPromotor() {
         document.getElementById("cadPromotorChave").value = "";
         document.getElementById("cadPromotorChave").readOnly = false;
+        document.getElementById("cadPromotorNome").value = "";
+        document.getElementById("cadPromotorEmail").value = "";
+        document.getElementById("cadPromotorMeta").value = "";
+        document.getElementById("cadPromotorPix").value = "";
+        document.getElementById("cadPromotorBanco").value = "";
+        document.getElementById("cadPromotorAgencia").value = "";
+        document.getElementById("cadPromotorConta").value = "";
         document.getElementById("modalPromotor").classList.remove("hidden");
       }
 
@@ -2339,16 +2382,21 @@
         if (p) {
           document.getElementById("cadPromotorChave").value = p.chave;
           document.getElementById("cadPromotorChave").readOnly = true;
-          document.getElementById("cadPromotorNome").value = p.nome;
-          document.getElementById("cadPromotorMeta").value = p.meta;
-          document.getElementById("cadPromotorPerfil").value = p.perfil;
-          document.getElementById("cadPromotorNivel").value = p.nivel;
+          document.getElementById("cadPromotorNome").value = p.nome || "";
+          document.getElementById("cadPromotorEmail").value = p.email || "";
+          document.getElementById("cadPromotorMeta").value = p.meta || 0;
+          document.getElementById("cadPromotorPerfil").value =
+            p.perfil || "BLACK";
+          document.getElementById("cadPromotorNivel").value =
+            p.nivel || "PROMOTOR";
+          document.getElementById("cadPromotorStatus").value =
+            p.status || "ATIVO";
+          document.getElementById("cadPromotorPix").value = p.pix || "";
+          document.getElementById("cadPromotorBanco").value = p.banco || "";
+          document.getElementById("cadPromotorAgencia").value = p.agencia || "";
+          document.getElementById("cadPromotorConta").value = p.conta || "";
           document.getElementById("modalPromotor").classList.remove("hidden");
         }
-      }
-
-      function fecharModalPromotor() {
-        document.getElementById("modalPromotor").classList.add("hidden");
       }
 
       function enviarCadastroPromotor() {
@@ -2366,6 +2414,13 @@
                 .value.replace(/\./g, "")
                 .replace(",", "."),
             ) || 0,
+          pix: document.getElementById("cadPromotorPix").value.trim(),
+          banco: document
+            .getElementById("cadPromotorBanco")
+            .value.trim()
+            .toUpperCase(),
+          agencia: document.getElementById("cadPromotorAgencia").value.trim(),
+          conta: document.getElementById("cadPromotorConta").value.trim(),
         };
         google.script.run
           .withSuccessHandler((r) => {
@@ -2374,6 +2429,11 @@
             carregarListaPromotores();
           })
           .salvarPromotorBase(payload);
+      }
+      // -----------------------------------------
+
+      function fecharModalPromotor() {
+        document.getElementById("modalPromotor").classList.add("hidden");
       }
 
       // ==========================================
@@ -3765,4 +3825,4 @@
     </script>
   </body>
 </html>
-<!-- 261207 1355 Área de Chave J emprestada -->
+<!-- 261207 1516 Dados Bancários -->
