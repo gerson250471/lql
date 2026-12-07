@@ -54,9 +54,10 @@ function listarChavesJEmprestadas() {
 }
 
 /**
- * Salva um novo vínculo de Contrato -> Promotor Real + Perfil de Comissão
+ * Salva um novo vínculo ou atualiza um existente (apenas se ainda estiver PENDENTE)
  */
 function salvarChaveJEmprestada(payload) {
+  const idEdicao = String(payload.id || '').trim();
   const contrato = String(payload.numeroContrato || '').trim();
   const chaveEmprestada = String(payload.chaveJEmprestada || '').trim().toUpperCase();
   const responsavel = String(payload.responsavelContrato || '').trim();
@@ -69,18 +70,44 @@ function salvarChaveJEmprestada(payload) {
   const sheet = getAbaChaveJ_();
   const dados = sheet.getDataRange().getValues();
 
-  // Impede duplicidade para o mesmo número de contrato
-  const jaExiste = dados.slice(1).some(linha => String(linha[2]).trim() === contrato);
+  // Impede duplicidade de contrato (ignorando a própria linha em caso de edição)
+  const jaExiste = dados.slice(1).some(linha => {
+    const mesmoContrato = String(linha[2]).trim() === contrato;
+    const mesmoId = idEdicao && String(linha[0]).trim() === idEdicao;
+    return mesmoContrato && !mesmoId;
+  });
   if (jaExiste) {
     throw new Error(`O contrato ${contrato} já possui uma reatribuição cadastrada.`);
   }
 
-  const novoId = 'CHJ-' + Date.now();
-  const agora = new Date();
+  // MODO EDIÇÃO
+  if (idEdicao) {
+    for (let i = 1; i < dados.length; i++) {
+      if (String(dados[i][0]).trim() === idEdicao) {
+        if (String(dados[i][8]).trim().toUpperCase() === 'APLICADO') {
+          throw new Error('Este vínculo já foi aplicado na produção e não pode mais ser editado.');
+        }
+        const linhaPlanilha = i + 1;
+        sheet.getRange(linhaPlanilha, 3, 1, 6).setValues([[
+          contrato,
+          chaveEmprestada,
+          String(payload.donoChaveEmprestada || '').trim(),
+          responsavel,
+          String(payload.chaveJProvisoria || '').trim().toUpperCase(),
+          perfilComissao
+        ]]);
+        sheet.getRange(linhaPlanilha, 11).setValue(String(payload.observacao || '').trim());
+        return { sucesso: true, id: idEdicao, editado: true };
+      }
+    }
+    throw new Error('Registro não encontrado para edição.');
+  }
 
+  // MODO NOVO REGISTRO
+  const novoId = 'CHJ-' + Date.now();
   sheet.appendRow([
     novoId,
-    agora,
+    new Date(),
     contrato,
     chaveEmprestada,
     String(payload.donoChaveEmprestada || '').trim(),
@@ -92,7 +119,26 @@ function salvarChaveJEmprestada(payload) {
     String(payload.observacao || '').trim()
   ]);
 
-  return { sucesso: true, id: novoId };
+  return { sucesso: true, id: novoId, editado: false };
+}
+
+/**
+ * Exclui um vínculo (permitido apenas enquanto estiver PENDENTE)
+ */
+function excluirChaveJEmprestada(id) {
+  const sheet = getAbaChaveJ_();
+  const dados = sheet.getDataRange().getValues();
+
+  for (let i = 1; i < dados.length; i++) {
+    if (String(dados[i][0]).trim() === String(id).trim()) {
+      if (String(dados[i][8]).trim().toUpperCase() === 'APLICADO') {
+        throw new Error('Não é possível excluir um vínculo que já foi aplicado na produção.');
+      }
+      sheet.deleteRow(i + 1);
+      return { sucesso: true };
+    }
+  }
+  throw new Error('Registro não encontrado.');
 }
 
 /**

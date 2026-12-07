@@ -1525,6 +1525,7 @@
               onsubmit="salvarFormChaveJ(event)"
               class="grid grid-cols-1 md:grid-cols-3 gap-4"
             >
+              <input type="hidden" id="chjId" value="" />
               <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1"
                   >Número do Contrato *</label
@@ -1626,6 +1627,15 @@
                 >
                   <i class="fas fa-save mr-1"></i> Registrar Vínculo
                 </button>
+                <button
+                  type="button"
+                  id="btnCancelarChj"
+                  onclick="cancelarEdicaoChaveJ()"
+                  class="hidden bg-gray-200 hover:bg-gray-300 text-gray-700 font-semibold py-2 px-3 rounded-lg text-sm transition"
+                  title="Cancelar edição"
+                >
+                  <i class="fas fa-times"></i>
+                </button>
               </div>
             </form>
           </div>
@@ -1655,6 +1665,7 @@
                     <th class="p-3">Responsável Real</th>
                     <th class="p-3">Perfil Comissão</th>
                     <th class="p-3">Status</th>
+                    <th class="p-3 text-center">Ações</th>
                   </tr>
                 </thead>
                 <tbody
@@ -3585,6 +3596,138 @@
           .alterarSenhaUsuario(usuarioLogadoTemp.chave, novaSenha);
       }
 
+      function salvarFormChaveJ(e) {
+        e.preventDefault();
+        const btn = document.getElementById("btnSalvarChj");
+        btn.disabled = true;
+
+        const payload = {
+          id: document.getElementById("chjId").value,
+          numeroContrato: document.getElementById("chjContrato").value,
+          chaveJEmprestada: document.getElementById("chjChaveEmprestada").value,
+          donoChaveEmprestada: document.getElementById("chjDonoChave").value,
+          responsavelContrato: document.getElementById("chjResponsavel").value,
+          perfilComissao: document.getElementById("chjPerfilComissao").value,
+          chaveJProvisoria: document.getElementById("chjProvisoria").value,
+          observacao: document.getElementById("chjObs").value,
+          usuarioLancamento: user ? user.chave : "ADMIN",
+        };
+
+        google.script.run
+          .withSuccessHandler((res) => {
+            cancelarEdicaoChaveJ();
+            btn.disabled = false;
+            showToast(
+              res && res.editado
+                ? "Vínculo atualizado com sucesso!"
+                : "Vínculo registrado com sucesso!",
+              "success",
+            );
+            carregarTelaChaveJ();
+          })
+          .withFailureHandler((err) => {
+            showToast(err.message, "error");
+            btn.disabled = false;
+          })
+          .salvarChaveJEmprestada(payload);
+      }
+
+      function editarRegistroChaveJ(id) {
+        const item = listaChaveJCache.find((i) => String(i.ID) === String(id));
+        if (!item) return;
+
+        document.getElementById("chjId").value = item.ID;
+        document.getElementById("chjContrato").value =
+          item.NUMERO_CONTRATO || "";
+        document.getElementById("chjChaveEmprestada").value =
+          item.CHAVE_J_EMPRESTADA || "";
+        document.getElementById("chjDonoChave").value =
+          item.DONO_CHAVE_EMPRESTADA || "";
+        document.getElementById("chjResponsavel").value =
+          item.RESPONSAVEL_CONTRATO || "";
+        document.getElementById("chjPerfilComissao").value =
+          item.PERFIL_COMISSAO || "";
+        document.getElementById("chjProvisoria").value =
+          item.CHAVE_J_PROVISORIA || "";
+        document.getElementById("chjObs").value = item.OBSERVACAO || "";
+
+        const btn = document.getElementById("btnSalvarChj");
+        btn.innerHTML = '<i class="fas fa-check mr-1"></i> Salvar Alteração';
+        btn.classList.replace("bg-blue-600", "bg-emerald-600");
+        btn.classList.replace("hover:bg-blue-700", "hover:bg-emerald-700");
+        document.getElementById("btnCancelarChj").classList.remove("hidden");
+
+        document
+          .getElementById("formChaveJ")
+          .scrollIntoView({ behavior: "smooth" });
+      }
+
+      function cancelarEdicaoChaveJ() {
+        document.getElementById("formChaveJ").reset();
+        document.getElementById("chjId").value = "";
+
+        const btn = document.getElementById("btnSalvarChj");
+        btn.innerHTML = '<i class="fas fa-save mr-1"></i> Registrar Vínculo';
+        btn.classList.replace("bg-emerald-600", "bg-blue-600");
+        btn.classList.replace("hover:bg-emerald-700", "hover:bg-blue-700");
+        document.getElementById("btnCancelarChj").classList.add("hidden");
+      }
+
+      function excluirRegistroChaveJ(id) {
+        if (!confirm("Deseja remover este vínculo pendente?")) return;
+        google.script.run
+          .withSuccessHandler(() => {
+            showToast("Vínculo excluído com sucesso!", "success");
+            carregarTelaChaveJ();
+          })
+          .withFailureHandler((err) => showToast(err.message, "error"))
+          .excluirChaveJEmprestada(id);
+      }
+
+      function renderizarTabelaChaveJ(lista) {
+        const tbody = document.getElementById("tbodyChaveJ");
+        if (!lista.length) {
+          tbody.innerHTML =
+            '<tr><td colspan="7" class="p-4 text-center text-gray-500">Nenhum vínculo cadastrado.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = lista
+          .map((item) => {
+            const aplicado = item.STATUS === "APLICADO";
+            const acoesHtml = aplicado
+              ? '<span class="text-gray-400" title="Já aplicado na produção"><i class="fas fa-lock"></i></span>'
+              : `<div class="flex items-center justify-center gap-2">
+            <button onclick="editarRegistroChaveJ('${item.ID}')" class="text-blue-600 hover:text-blue-800 p-1.5 rounded hover:bg-blue-50" title="Editar">
+              <i class="fas fa-edit"></i>
+            </button>
+            <button onclick="excluirRegistroChaveJ('${item.ID}')" class="text-red-600 hover:text-red-800 p-1.5 rounded hover:bg-red-50" title="Excluir">
+              <i class="fas fa-trash"></i>
+            </button>
+          </div>`;
+
+            return `
+    <tr class="hover:bg-gray-50">
+      <td class="p-3">${item.DATA_REGISTRO || ""}</td>
+      <td class="p-3 font-semibold text-gray-900">${item.NUMERO_CONTRATO}</td>
+      <td class="p-3">
+        <span class="font-mono bg-gray-100 px-2 py-0.5 rounded">${item.CHAVE_J_EMPRESTADA}</span>
+        ${item.DONO_CHAVE_EMPRESTADA ? `<div class="text-xs text-gray-500">${item.DONO_CHAVE_EMPRESTADA}</div>` : ""}
+      </td>
+      <td class="p-3 font-medium text-blue-700">${item.RESPONSAVEL_CONTRATO}</td>
+      <td class="p-3">${item.PERFIL_COMISSAO}</td>
+      <td class="p-3">
+        <span class="px-2 py-1 rounded-full text-xs font-semibold ${aplicado ? "bg-green-100 text-green-700" : "bg-yellow-100 text-yellow-800"}">
+          ${item.STATUS}
+        </span>
+      </td>
+      <td class="p-3 text-center">${acoesHtml}</td>
+    </tr>
+  `;
+          })
+          .join("");
+      }
+
       let listaChaveJCache = [];
 
       function carregarTelaChaveJ() {
@@ -3609,67 +3752,6 @@
           .listarChavesJEmprestadas();
       }
 
-      function salvarFormChaveJ(e) {
-        e.preventDefault();
-        const btn = document.getElementById("btnSalvarChj");
-        btn.disabled = true;
-
-        const payload = {
-          numeroContrato: document.getElementById("chjContrato").value,
-          chaveJEmprestada: document.getElementById("chjChaveEmprestada").value,
-          donoChaveEmprestada: document.getElementById("chjDonoChave").value,
-          responsavelContrato: document.getElementById("chjResponsavel").value,
-          perfilComissao: document.getElementById("chjPerfilComissao").value,
-          chaveJProvisoria: document.getElementById("chjProvisoria").value,
-          observacao: document.getElementById("chjObs").value,
-          usuarioLancamento: user ? user.chave : "ADMIN",
-        };
-
-        google.script.run
-          .withSuccessHandler(() => {
-            document.getElementById("formChaveJ").reset();
-            btn.disabled = false;
-            showToast("Vínculo registrado com sucesso!", "success");
-            carregarTelaChaveJ();
-          })
-          .withFailureHandler((err) => {
-            showToast(err.message, "error");
-            btn.disabled = false;
-          })
-          .salvarChaveJEmprestada(payload);
-      }
-
-      function renderizarTabelaChaveJ(lista) {
-        const tbody = document.getElementById("tbodyChaveJ");
-        if (!lista.length) {
-          tbody.innerHTML =
-            '<tr><td colspan="6" class="p-4 text-center text-gray-500">Nenhum vínculo cadastrado.</td></tr>';
-          return;
-        }
-
-        tbody.innerHTML = lista
-          .map(
-            (item) => `
-    <tr class="hover:bg-gray-50">
-      <td class="p-3">${item.DATA_REGISTRO || ""}</td>
-      <td class="p-3 font-semibold text-gray-900">${item.NUMERO_CONTRATO}</td>
-      <td class="p-3">
-        <span class="font-mono bg-gray-100 px-2 py-0.5 rounded">${item.CHAVE_J_EMPRESTADA}</span>
-        ${item.DONO_CHAVE_EMPRESTADA ? `<div class="text-xs text-gray-500">${item.DONO_CHAVE_EMPRESTADA}</div>` : ""}
-      </td>
-      <td class="p-3 font-medium text-blue-700">${item.RESPONSAVEL_CONTRATO}</td>
-      <td class="p-3">${item.PERFIL_COMISSAO}</td>
-      <td class="p-3">
-        <span class="px-2 py-1 rounded-full text-xs font-semibold ${item.STATUS === "APLICADO" ? "bg-green-100 text-green-700" : "bg-yellow-100 text-yellow-800"}">
-          ${item.STATUS}
-        </span>
-      </td>
-    </tr>
-  `,
-          )
-          .join("");
-      }
-
       function filtrarTabelaChaveJ() {
         const termo = document.getElementById("filtroChj").value.toLowerCase();
         const filtrados = listaChaveJCache.filter(
@@ -3683,4 +3765,4 @@
     </script>
   </body>
 </html>
-<!-- 261203 1929 Área de Chave J emprestada -->
+<!-- 261207 1355 Área de Chave J emprestada -->
